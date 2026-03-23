@@ -6,7 +6,7 @@ from PIL import Image
 try:
     import docx
 except ImportError:
-    pass # Managed by requirements
+    docx = None
 
 def extract_text_from_pdf(file_path: str) -> str:
     text = ""
@@ -54,6 +54,8 @@ def extract_text_from_pdf(file_path: str) -> str:
     return text.strip()
 
 def extract_text_from_docx(file_path: str) -> str:
+    if docx is None:
+        return "Error reading DOCX: python-docx is not installed. Run: pip install python-docx"
     try:
         doc = docx.Document(file_path)
         return "\n".join([paragraph.text for paragraph in doc.paragraphs])
@@ -86,3 +88,68 @@ def process_document(file_path: str) -> str:
         return extract_text_from_image(file_path)
     else:
         raise ValueError(f"Unsupported file format: {ext}")
+
+
+def chunk_text(text: str, chunk_size: int = 2000, chunk_overlap: int = 300) -> list:
+    """Split text into overlapping chunks using RecursiveCharacterTextSplitter."""
+    try:
+        from langchain_text_splitters import RecursiveCharacterTextSplitter
+        splitter = RecursiveCharacterTextSplitter(
+            chunk_size=chunk_size,
+            chunk_overlap=chunk_overlap,
+            separators=["\n\n", "\n", ". ", " ", ""],
+        )
+        return splitter.split_text(text)
+    except ImportError:
+        # Fallback: simple chunking
+        chunks = []
+        start = 0
+        while start < len(text):
+            end = start + chunk_size
+            chunks.append(text[start:end])
+            start = end - chunk_overlap
+        return chunks
+
+
+# ── Deterministic Guardrails ─────────────────────────────────────
+
+def has_valid_acceptance_criteria(stories: list) -> bool:
+    """Check if ALL stories already have well-formed acceptance criteria."""
+    return len(stories_needing_ac(stories)) == 0
+
+
+def stories_needing_ac(stories: list) -> list[str]:
+    """Return story IDs that need AC generation (missing or no GWT format)."""
+    if not stories:
+        return []
+    needs_ac = []
+    for story in stories:
+        if not isinstance(story, dict):
+            continue
+        acs = story.get("acceptance_criteria", [])
+        if not acs or not isinstance(acs, list) or len(acs) < 1:
+            needs_ac.append(story.get("story_id", "?"))
+            continue
+        has_gwt = any(
+            "given" in ac.lower() and "when" in ac.lower() and "then" in ac.lower()
+            for ac in acs if isinstance(ac, str)
+        )
+        if not has_gwt:
+            needs_ac.append(story.get("story_id", "?"))
+    return needs_ac
+
+
+def has_valid_story_format(stories: list) -> bool:
+    """Check if stories already follow proper As a / I want / So that format."""
+    if not stories:
+        return False
+    for story in stories:
+        if not isinstance(story, dict):
+            return False
+        desc = story.get("description", "")
+        if not desc or not isinstance(desc, str):
+            return False
+        dl = desc.lower()
+        if "as a" not in dl or "i want" not in dl:
+            return False
+    return True

@@ -1,0 +1,106 @@
+# ═══════════════════════════════════════════════════════════════════
+# DeepSpeci Quality Gate Configuration
+# ═══════════════════════════════════════════════════════════════════
+# Migrated from config/settings.py — all gate thresholds, weights,
+# and sub-configs live here. Edit this file to tune gate behavior
+# without touching Python code.
+
+gates:
+  gate_1_6cs:
+    min: 85
+    target: 90
+    weight: 0.15
+    enabled: true
+  gate_2_regulatory:
+    min: 100
+    target: 100
+    weight: 0.20
+    enabled: true
+  gate_3_moscow:
+    min: 80
+    target: 90
+    weight: 0.10
+    enabled: true
+  gate_4_okr:
+    min: 70
+    target: 80
+    weight: 0.05
+    enabled: true
+  gate_5_feasibility:
+    min: 75
+    target: 85
+    weight: 0.10
+    enabled: true
+  gate_6_security:
+    min: 100
+    target: 100
+    weight: 0.15
+    enabled: true
+  gate_7_duplicate:
+    min: 100
+    target: 100
+    weight: 0.00
+    enabled: true
+  gate_8_test_readiness:
+    min: 80
+    target: 90
+    weight: 0.10
+    enabled: true
+  gate_9_risk:
+    min: 75
+    target: 85
+    weight: 0.15
+    enabled: true
+  overall:
+    min: 90
+    target: 95
+
+# ── 6Cs dimension weights (Gate 1) ──────────────────────────────
+sixcs_weights:
+  clarity: 0.20
+  completeness: 0.20
+  consistency: 0.15
+  correctness: 0.15
+  checkable: 0.15
+  context: 0.15
+
+# ── Security & Privacy checklist (Gate 6) ────────────────────────
+security_checklist:
+  data_classification:
+    - "Data sensitivity level identified"
+    - "Data handling requirements specified"
+    - "Data retention policies defined"
+  access_control:
+    - "Authentication mechanism specified"
+    - "Authorization model defined (RBAC/ABAC)"
+    - "Principle of least privilege applied"
+  data_protection:
+    - "Encryption at rest specified"
+    - "Encryption in transit specified"
+    - "Data masking for non-production"
+  audit_monitoring:
+    - "Audit logging requirements defined"
+    - "Security event monitoring included"
+    - "Log retention period specified"
+
+# ── Risk assessment weights (Gate 9) ─────────────────────────────
+risk_weights:
+  complexity: 0.30
+  business_impact: 0.40
+  technical_debt: 0.20
+  data_sensitivity: 0.10
+
+# ── OKR configuration (Gate 4) ──────────────────────────────────
+okr_config:
+  - objective: "Improve operational efficiency"
+    key_results:
+      - "Reduce processing time"
+      - "Automate workflows"
+  - objective: "Enhance customer satisfaction"
+    key_results:
+      - "Improve response time"
+      - "Increase usability"
+  - objective: "Ensure regulatory compliance"
+    key_results:
+      - "Pass audit requirements"
+      - "Meet security standards"

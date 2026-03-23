@@ -1,3 +1,7 @@
+import sys
+import os
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from backend.routes import router
@@ -13,8 +17,16 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Mount all routes at root (backward compat) AND at /api/v1
 app.include_router(router)
+app.include_router(router, prefix="/api/v1")
+
 
 @app.get("/")
-def health_check():
-    return {"status": "ok", "message": "DeepSpeci API is running"}
+def root():
+    return {"status": "ok", "service": "DeepSpeci API"}
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8000, timeout_keep_alive=600)

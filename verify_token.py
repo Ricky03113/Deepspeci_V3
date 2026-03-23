@@ -1,30 +1,26 @@
-import os
-from dotenv import load_dotenv
-from huggingface_hub import InferenceClient
+"""
+Verify Ollama connection and model availability for DeepSpeci.
+"""
+import requests
+from config.model_config import OLLAMA_MODEL
 
-load_dotenv()
-token = os.getenv("HF_API_TOKEN")
+OLLAMA_URL = "http://localhost:11434/api/generate"
 
-models = [
-    "Qwen/Qwen2.5-7B-Instruct",
-    "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
-    "meta-llama/Llama-3.2-3B-Instruct",
-    "HuggingFaceH4/zephyr-7b-beta",
-    "mistralai/Mistral-7B-Instruct-v0.3",
-    "google/flan-t5-xxl",
-    "microsoft/Phi-3.5-mini-instruct",
-]
-
-for m in models:
-    try:
-        client = InferenceClient(model=m, token=token)
-        response = client.chat_completion(
-            messages=[{"role": "user", "content": "Return only a JSON object: {\"status\": \"ok\"}"}],
-            max_tokens=20,
-            temperature=0.1,
-        )
-        text = response.choices[0].message.content
-        print(f"OK  {m}: {text[:100]}")
-    except Exception as e:
-        err_msg = str(e).split('\n')[0]
-        print(f"ERR {m}: {err_msg[:100]}")
+print(f"Testing Ollama connection with model: {OLLAMA_MODEL}")
+try:
+    payload = {
+        "model": OLLAMA_MODEL,
+        "prompt": 'Return only a JSON object: {"status": "ok"}',
+        "stream": False,
+        "options": {"temperature": 0.1},
+    }
+    response = requests.post(OLLAMA_URL, json=payload, timeout=60)
+    response.raise_for_status()
+    text = response.json().get("response", "")
+    print(f"OK  {OLLAMA_MODEL}: {text[:100]}")
+except requests.exceptions.ConnectionError:
+    print(f"ERR: Could not connect to Ollama at {OLLAMA_URL}")
+    print("    Make sure Ollama is running: ollama serve")
+except Exception as e:
+    err_msg = str(e).split('\n')[0]
+    print(f"ERR {OLLAMA_MODEL}: {err_msg[:100]}")

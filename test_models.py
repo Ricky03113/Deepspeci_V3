@@ -1,28 +1,26 @@
-import os
-from dotenv import load_dotenv
-from huggingface_hub import InferenceClient
+"""
+Test available Ollama models for DeepSpeci inference.
+Iterates over supported models and verifies each can respond.
+"""
+import requests
+import json
+from config.model_config import SUPPORTED_MODELS
 
-load_dotenv()
-token = os.getenv("HF_API_TOKEN")
+OLLAMA_URL = "http://localhost:11434/api/generate"
 
-models = [
-    "mistralai/Mixtral-8x7B-Instruct-v0.1",
-    "Qwen/Qwen2.5-72B-Instruct",
-    "meta-llama/Meta-Llama-3-8B-Instruct",
-    "HuggingFaceH4/zephyr-7b-beta",
-    "microsoft/Phi-3.5-mini-instruct",
-    "google/gemma-2-2b-it",
-]
-
-for m in models:
+for model in SUPPORTED_MODELS:
     try:
-        client = InferenceClient(model=m, token=token)
-        response = client.chat_completion(
-            messages=[{"role": "user", "content": "Return only JSON: {\"greeting\": \"hello\"}"}],
-            max_tokens=50,
-            temperature=0.1,
-        )
-        text = response.choices[0].message.content
-        print(f"OK  {m}: {text[:200]}")
+        payload = {
+            "model": model,
+            "prompt": 'Return only JSON: {"greeting": "hello"}',
+            "stream": False,
+            "options": {"temperature": 0.1},
+        }
+        response = requests.post(OLLAMA_URL, json=payload, timeout=60)
+        response.raise_for_status()
+        text = response.json().get("response", "")
+        print(f"OK  {model}: {text[:200]}")
+    except requests.exceptions.ConnectionError:
+        print(f"ERR {model}: Could not connect to Ollama at {OLLAMA_URL}")
     except Exception as e:
-        print(f"ERR {m}: {str(e)[:200]}")
+        print(f"ERR {model}: {str(e)[:200]}")
